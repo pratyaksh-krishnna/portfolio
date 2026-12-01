@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTheme } from './ThemeProvider';
 
 interface ContributionDay {
     date: string;
@@ -21,6 +20,20 @@ interface GitHubContributionsProps {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MIN_TILE = 9;
 const TILE_GAP = 3;
+
+// Light colours by default, dark ones via the `dark:` variant (html without .light), so a theme switch
+// is a pure CSS repaint and this grid never re-renders for it. Full class strings so Tailwind finds them.
+const LEVEL_COLORS = [
+    'bg-[#ebedf0] dark:bg-[#1a1a1a]',
+    'bg-[#c0c0c0] dark:bg-[#3d3d3d] dark:shadow-[inset_0_0_4px_rgba(255,255,255,0.05)]',
+    'bg-[#8a8a8a] dark:bg-[#5a5a5a] dark:shadow-[inset_0_0_6px_rgba(255,255,255,0.1)]',
+    'bg-[#505050] dark:bg-[#8a8a8a] dark:shadow-[inset_0_0_8px_rgba(255,255,255,0.15)]',
+    'bg-[#1a1a1a] dark:bg-[#e8e8e8] dark:shadow-[0_0_8px_rgba(255,255,255,0.4),inset_0_0_4px_rgba(255,255,255,0.3)]',
+];
+
+function getLevelColor(level: number) {
+    return LEVEL_COLORS[level] ?? LEVEL_COLORS[0];
+}
 
 function parseDate(date: string) {
     const [y, m, d] = date.split('-').map(Number);
@@ -51,7 +64,6 @@ export default function GitHubContributions({ username }: GitHubContributionsPro
     const [totalContributions, setTotalContributions] = useState(0);
     const [hoveredDay, setHoveredDay] = useState<{ day: ContributionDay; x: number; y: number } | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const { theme } = useTheme();
 
     useEffect(() => {
         if (status === 'ready' && scrollContainerRef.current) {
@@ -108,25 +120,6 @@ export default function GitHubContributions({ username }: GitHubContributionsPro
 
         return labels.filter((label) => label.span >= 3);
     }, [contributions]);
-
-    const getLevelColor = (level: number) => {
-        if (theme === 'light') {
-            switch (level) {
-                case 1: return 'bg-[#c0c0c0]';
-                case 2: return 'bg-[#8a8a8a]';
-                case 3: return 'bg-[#505050]';
-                case 4: return 'bg-[#1a1a1a]';
-                default: return 'bg-[#ebedf0]';
-            }
-        }
-        switch (level) {
-            case 1: return 'bg-[#3d3d3d] shadow-[inset_0_0_4px_rgba(255,255,255,0.05)]';
-            case 2: return 'bg-[#5a5a5a] shadow-[inset_0_0_6px_rgba(255,255,255,0.1)]';
-            case 3: return 'bg-[#8a8a8a] shadow-[inset_0_0_8px_rgba(255,255,255,0.15)]';
-            case 4: return 'bg-[#e8e8e8] shadow-[0_0_8px_rgba(255,255,255,0.4),inset_0_0_4px_rgba(255,255,255,0.3)]';
-            default: return 'bg-[#1a1a1a]';
-        }
-    };
 
     const handleMouseEnter = (day: ContributionDay, e: React.MouseEvent) => {
         const rect = e.currentTarget.getBoundingClientRect();
