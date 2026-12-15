@@ -32,19 +32,19 @@ function Row({ children, className = '' }: { children: ReactNode; className?: st
     );
 }
 
-// A thin divider band: the dot grid in the side gutters, the content column left plain.
-function DotBand() {
+// A thin divider band: hatching in the side gutters, the content column left plain.
+function HatchBand() {
     return (
-        <div aria-hidden className="band-dots border-b border-theme-divider">
+        <div aria-hidden className="band-hatch border-b border-theme-divider">
             <div className="plus-marks max-w-6xl mx-auto border-x border-theme-divider bg-page h-9" />
         </div>
     );
 }
 
-// Opens a section: a plain heading row inside the column, with the dot grid only in the side gutters.
+// Opens a section: a plain heading row inside the column, with hatching only in the side gutters.
 function SectionHeader({ title, aside }: { title: string; aside?: ReactNode }) {
     return (
-        <div className="band-dots border-b border-theme-divider">
+        <div className="band-hatch border-b border-theme-divider">
             <div className="plus-marks max-w-6xl mx-auto border-x border-theme-divider bg-page px-6 md:px-16 py-4 md:py-5 flex items-baseline justify-between gap-4">
                 <h2
                     className="section-heading text-theme-primary"
@@ -213,7 +213,7 @@ export default function PortfolioPage() {
                         </section>
                     )}
 
-                    <DotBand />
+                    <HatchBand />
                     <Row className="px-6 md:px-16 py-16 md:py-24">
                         <figure className="text-center" style={quoteFont}>
                             <span aria-hidden className="block text-4xl md:text-5xl leading-none text-theme-faint">&ldquo;</span>
@@ -222,7 +222,7 @@ export default function PortfolioPage() {
                             </blockquote>
                         </figure>
                     </Row>
-                    <DotBand />
+                    <HatchBand />
                 </main>
 
                 <footer>
