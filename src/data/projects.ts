@@ -13,6 +13,7 @@ export const projects: Project[] = [
         imageWidth: 1680,
         imageHeight: 1170,
         imageBackground: '#171717',
+        systemDesign: { src: '/images/projects/multi-modal-rag.jpg', width: 1680, height: 1170 },
     },
     {
         id: 'notebook-llm',
@@ -43,6 +44,7 @@ export const projects: Project[] = [
         image: 'https://github.com/user-attachments/assets/16a4b926-55ce-41ed-9eb0-d608b18ae4e4',
         imageWidth: 866,
         imageHeight: 1272,
+        systemDesign: { src: 'https://github.com/user-attachments/assets/16a4b926-55ce-41ed-9eb0-d608b18ae4e4', width: 866, height: 1272 },
     },
     {
         id: 'ai-pitch-deck',

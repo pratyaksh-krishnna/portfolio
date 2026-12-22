@@ -10,11 +10,13 @@ export default function BlogPage() {
         <div className="min-h-screen text-page-text overflow-x-clip relative z-[2]" style={geistMonoFont}>
             <FloatingNav />
             <main className="page-enter relative">
-                <div className="max-w-4xl mx-auto px-6 pt-32 pb-20">
-                    <h1 className="section-heading text-theme-primary mb-10" style={headingFont}>
+                <div className="max-w-4xl mx-auto px-6 pt-32 pb-4">
+                    <h1 className="section-heading text-theme-primary" style={headingFont}>
                         Blog
                     </h1>
-
+                </div>
+                <div className="notch-rule" aria-hidden />
+                <div className="max-w-4xl mx-auto px-6 pt-8 pb-20">
                     {blogs.length > 0 ? (
                         <div className="space-y-4">
                             {blogs.map((blog) => (

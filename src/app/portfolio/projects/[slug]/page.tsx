@@ -3,7 +3,6 @@
 import FloatingNav from '@/components/FloatingNav';
 import { projects } from '@/data/projects';
 import Image from 'next/image';
-import Link from 'next/link';
 import { notFound, useSearchParams } from 'next/navigation';
 import React, { use } from 'react';
 import {
@@ -105,54 +104,25 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
     return (
         <div className="min-h-screen text-page-text overflow-x-clip relative z-[2]" style={geistMonoFont}>
-            <FloatingNav />
+            <FloatingNav back={backLink} />
             <main className="page-enter relative">
 
                 <div className="max-w-3xl mx-auto px-6 pt-32 pb-20">
-                    <div className="mb-8">
-                        <Link
-                            href={backLink}
-                            className="text-theme-primary hover:text-theme-icon-hover transition-colors inline-flex items-center gap-2 group"
-                        >
-                            <svg className="w-4 h-4 back-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M17 7H7M17 7v10" />
-                            </svg>
-                            <span className="text-2xl tracking-wider" style={headingFont}>Projects</span>
-                        </Link>
-                    </div>
-
-                    <div className="rounded-xl overflow-hidden border border-theme-divider mb-6 bg-theme-card">
-                        {project.videoUrl ? (
-                            <video
-                                src={project.videoUrl}
-                                controls
-                                autoPlay
-                                muted
-                                loop
-                                playsInline
-                                preload="metadata"
-                                className="w-full aspect-video object-cover"
-                                poster={project.image}
-                            />
-                        ) : project.image ? (
-                            <Image
-                                src={project.image}
-                                alt={project.title}
-                                width={project.imageWidth ?? 1200}
-                                height={project.imageHeight ?? 675}
-                                sizes="(min-width: 768px) 720px, 100vw"
-                                preload
-                                unoptimized={project.image.startsWith('http')}
-                                className="w-full aspect-video object-cover object-top"
-                            />
-                        ) : (
-                            <div className="w-full aspect-video bg-theme-card flex items-center justify-center">
-                                <span className="text-theme-faint">No preview available</span>
-                            </div>
+                    <div className="flex items-center justify-between mb-4">
+                        <h1 className="section-heading text-theme-primary" style={headingFont}>{project.title}</h1>
+                        {project.status === 'In Progress' && (
+                            <span className="text-xs text-theme-muted flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>
+                                In Progress
+                            </span>
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between mb-8 py-4">
+                    <div className="text-theme-muted text-sm leading-relaxed mb-8">
+                        <p>{project.description}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-8 gap-y-3 mb-12">
                         {project.githubUrl && (
                             <a
                                 href={project.githubUrl}
@@ -204,38 +174,53 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
                         )}
                     </div>
 
-                    <div className="border-t border-theme-divider mb-8"></div>
+                    {project.videoUrl && (
+                        <video
+                            src={project.videoUrl}
+                            controls
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            preload="metadata"
+                            className="w-full aspect-video object-cover rounded-xl mb-12"
+                            poster={project.image}
+                        />
+                    )}
 
-                    <div className="flex items-center justify-between mb-4">
-                        <h1 className="section-heading text-theme-primary" style={headingFont}>{project.title}</h1>
-                        {project.status === 'In Progress' && (
-                            <span className="text-xs text-theme-muted flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>
-                                In Progress
-                            </span>
-                        )}
-                    </div>
-
-                    <div className="text-theme-muted text-sm leading-relaxed mb-12">
-                        <p>{project.description}</p>
-                    </div>
-                    <div className="mb-12">
-                        <h3 className="text-sm text-theme-muted uppercase tracking-wider mb-4" style={headingFont}>Stack</h3>
-                        <div className="flex flex-wrap gap-3">
-                            {project.techStack.map((tech) => {
-                                const Icon = techIcons[tech];
-                                return (
-                                    <span
-                                        key={tech}
-                                        className="text-sm px-4 py-2 bg-theme-card text-theme-badge-text rounded-lg border border-theme-divider flex items-center gap-2"
-                                    >
-                                        {Icon ? <Icon className="w-4 h-4 text-theme-secondary" /> : <span className="text-theme-muted">⚙</span>}
-                                        {tech}
-                                    </span>
-                                );
-                            })}
+                    {project.techStack.length > 0 && (
+                        <div className="mb-12">
+                            <h2 className="text-lg text-theme-primary tracking-tight mb-4" style={headingFont}>Stack</h2>
+                            <div className="flex flex-wrap gap-3">
+                                {project.techStack.map((tech) => {
+                                    const Icon = techIcons[tech];
+                                    return (
+                                        <span
+                                            key={tech}
+                                            className="text-sm px-4 py-2 bg-theme-card text-theme-badge-text rounded-lg border border-theme-divider flex items-center gap-2"
+                                        >
+                                            {Icon ? <Icon className="w-4 h-4 text-theme-secondary" /> : <span className="text-theme-muted">⚙</span>}
+                                            {tech}
+                                        </span>
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </div>
+                    )}
+
+                    {project.systemDesign && (
+                        <section>
+                            <h2 className="text-lg text-theme-primary tracking-tight mb-4" style={headingFont}>System design</h2>
+                            <Image
+                                src={project.systemDesign.src}
+                                alt={`System design diagram of ${project.title}`}
+                                width={project.systemDesign.width}
+                                height={project.systemDesign.height}
+                                sizes="(min-width: 768px) 720px, 100vw"
+                                className="w-full h-auto rounded-xl bg-theme-card"
+                            />
+                        </section>
+                    )}
                 </div>
             </main>
         </div>

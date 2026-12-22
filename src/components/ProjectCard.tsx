@@ -20,6 +20,8 @@ export interface Project {
     imageHeight?: number;
     /** Set to the image's own flat edge colour to show all of it, extended to fill the frame, instead of cropping. */
     imageBackground?: string;
+    /** Architecture diagram for the project's own page. The section stays hidden until this is set. */
+    systemDesign?: { src: string; width: number; height: number };
     videoUrl?: string;
     postUrl?: string;
 }
