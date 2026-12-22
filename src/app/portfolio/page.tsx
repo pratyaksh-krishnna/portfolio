@@ -1,61 +1,45 @@
 'use client';
 
-import BlogCard from '@/components/BlogCard';
-import ExperienceTimeline from '@/components/ExperienceTimeline';
-import GitHubContributions from '@/components/GitHubContributions';
-import PhotoBooth from '@/components/PhotoBooth';
+import BlogFold from '@/components/BlogFold';
+import ExperienceCarousel from '@/components/ExperienceCarousel';
 import ProjectCard from '@/components/ProjectCard';
 import RotatingTitle from '@/components/RotatingTitle';
 import SkyScene from '@/components/SkyScene';
 import SmoothScroll from '@/components/SmoothScroll';
 import NavLinks from '@/components/NavLinks';
-import ThemeToggle from '@/components/ThemeToggle';
 import VisitorCounter from '@/components/VisitorCounter';
-import { blogs } from '@/data/blogs';
+import { blogs, placeholderBlogs } from '@/data/blogs';
 import { experience } from '@/data/experience';
 import { projects } from '@/data/projects';
+import Image from 'next/image';
 import Link from 'next/link';
 import { type ReactNode } from 'react';
 
 const CALENDLY_URL = 'https://calendly.com/pratyaksh-krish/30min';
 const RESUME_URL = '/resume.pdf';
-const BOOTH_PHOTO = { src: '/images/booth/dublin.webp', alt: 'Pratyaksh on a street lit with holiday lights at night', position: '50% 60%', zoom: 1.3, focus: '45% 62%' };
+const HOME_POSTS = blogs.length >= 3 ? blogs : [...blogs, ...placeholderBlogs].slice(0, 5);
 const PILL_BUTTON = 'inline-flex items-center gap-2 rounded-full border border-theme-badge-border hover:border-theme-card-hover-border bg-theme-badge-bg hover:bg-theme-card-hover px-4 py-2 md:px-5 md:py-2.5 text-sm md:text-base text-theme-primary hover:text-theme-icon-hover shadow-[var(--theme-action-shadow)] hover:shadow-[var(--theme-action-hover-shadow)] transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-theme-primary';
 const SOCIAL_LINK = 'inline-flex h-9 w-9 items-center justify-center rounded-full border border-theme-divider bg-page/80 text-theme-secondary hover:text-theme-icon-hover hover:border-theme-card-hover-border hover:bg-theme-card-hover hover:-translate-y-0.5 transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-theme-primary';
 
-function Row({ children, className = '' }: { children: ReactNode; className?: string }) {
+// The page's content column. Everything in it sits straight on the sky.
+function Column({ children, className = '' }: { children: ReactNode; className?: string }) {
+    return <div className={`max-w-6xl mx-auto px-6 md:px-16 ${className}`}>{children}</div>;
+}
+
+function SectionHeading({ children }: { children: ReactNode }) {
     return (
-        <div className="border-b border-theme-divider">
-            <div className={`plus-marks max-w-6xl mx-auto border-x border-theme-divider sky-panel ${className}`}>{children}</div>
-        </div>
+        <h2
+            className="section-heading mb-8 md:mb-10 text-theme-primary"
+            style={{ fontFamily: "var(--font-geist-mono), 'Geist Mono', monospace", fontWeight: 600 }}
+        >
+            {children}
+        </h2>
     );
 }
 
-// Open sky between sections, so the scene behind the page keeps showing through.
-function SkyGap() {
-    return <div aria-hidden className="sky-gap border-b border-theme-divider" />;
-}
-
-// Opens a section: a heading row inside the column.
-function SectionHeader({ title, aside }: { title: string; aside?: ReactNode }) {
+function ViewAllLink({ href, className = 'mt-14' }: { href: string; className?: string }) {
     return (
-        <div className="border-b border-theme-divider">
-            <div className="plus-marks max-w-6xl mx-auto border-x border-theme-divider sky-panel px-6 md:px-16 py-4 md:py-5 flex items-baseline justify-between gap-4">
-                <h2
-                    className="section-heading text-theme-primary"
-                    style={{ fontFamily: "var(--font-geist-mono), 'Geist Mono', monospace", fontWeight: 600 }}
-                >
-                    {title}
-                </h2>
-                {aside && <p className="hidden sm:block text-xs md:text-sm tracking-wide text-theme-faint">{aside}</p>}
-            </div>
-        </div>
-    );
-}
-
-function ViewAllLink({ href }: { href: string }) {
-    return (
-        <div className="flex justify-center mt-8">
+        <div className={`flex justify-center ${className}`}>
             <Link
                 href={href}
                 className="group text-sm text-theme-muted hover:text-theme-primary px-4 py-2 rounded-lg border border-theme-divider hover:border-theme-card-hover-border hover:bg-theme-card transition-all flex items-center gap-2"
@@ -90,21 +74,20 @@ export default function PortfolioPage() {
                             <NavLinks />
                             <div className="flex items-center justify-end gap-3">
                                 <VisitorCounter />
-                                <ThemeToggle />
                             </div>
                         </nav>
                     </header>
 
-                    <div className="sky-hero sky-ink -mt-14 md:-mt-16 border-b border-theme-divider">
+                    <div className="sky-hero sky-ink -mt-14 md:-mt-16">
                         <h1 style={headingFont}>
                             <span>Pratyaksh</span> <span>Krishnna</span>
                         </h1>
                         <p>Building AI-native products, from prototype to production.</p>
                     </div>
 
-                    <Row className="px-6 md:px-16 pt-8 md:pt-16 pb-12 md:pb-20">
-                        <section id="about">
-                            {/* Phones: photo booth, then text, then resume/socials. Desktop: text on the left, booth and resume/socials stacked on the right. */}
+                    <section id="about" className="sky-shade py-[8svh]">
+                        <Column>
+                            {/* Phones: photo, then text, then resume/socials. Desktop: text on the left, photo and resume/socials stacked on the right. */}
                             <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-4 items-start">
                                 <div className="flex flex-col items-start min-w-0 lg:row-span-2">
                                     <RotatingTitle />
@@ -133,7 +116,18 @@ export default function PortfolioPage() {
                                     </div>
                                 </div>
                                 <div className="order-first mx-auto w-[85%] sm:w-full lg:order-none lg:col-start-2 lg:row-start-1">
-                                    <PhotoBooth photo={BOOTH_PHOTO} />
+                                    <div className="relative aspect-square overflow-hidden rounded-xl">
+                                        {/* The original file, not a recompressed copy. At 380px wide this zoom shows it 1:1 on a 2x screen. */}
+                                        <Image
+                                            src="/images/booth/dublin.webp"
+                                            alt="Pratyaksh on a street lit with holiday lights at night"
+                                            fill
+                                            unoptimized
+                                            preload
+                                            fetchPriority="high"
+                                            className="origin-[45%_72%] scale-[1.18] object-cover object-[50%_80%]"
+                                        />
+                                    </div>
                                 </div>
                                 <div className="lg:col-start-2 lg:row-start-2">
                                     <div className="flex items-center justify-between gap-3">
@@ -162,49 +156,31 @@ export default function PortfolioPage() {
                                     </div>
                                 </div>
                             </div>
-                            <div className="mt-12 md:mt-16">
-                                <GitHubContributions username="pratyaksh-krishnna" />
-                            </div>
-                        </section>
-                    </Row>
-
-                    <SkyGap />
-                    <section id="experience">
-                        <SectionHeader title="Experience" />
-                        <Row className="px-6 md:px-16 py-10 md:py-14">
-                            <ExperienceTimeline items={experience} />
-                        </Row>
+                        </Column>
                     </section>
 
-                    <SkyGap />
-                    <section id="projects">
-                        <SectionHeader title="Projects" />
-                        <Row className="px-6 md:px-16 py-10 md:py-14">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <section id="experience" className="pt-[14svh]">
+                        <ExperienceCarousel items={experience} />
+                    </section>
+
+                    <section id="projects" className="sky-shade mt-[14svh] py-[8svh]">
+                        <Column>
+                            <SectionHeading>Projects</SectionHeading>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-14">
                                 {projects.slice(0, 2).map((project) => (
                                     <ProjectCard key={project.id} project={project} />
                                 ))}
                             </div>
                             <ViewAllLink href="/portfolio/projects" />
-                        </Row>
+                        </Column>
                     </section>
 
                     {/* Tech stack is hidden for now: <SkillBadges /> is still in components. */}
 
-                    {blogs.length > 0 && (
-                        <section id="blog">
-                            <SectionHeader title="Blogs" />
-                            <Row className="px-6 md:px-16 py-10 md:py-14">
-                                <div className="space-y-4">
-                                    {blogs.map((blog) => (
-                                        <BlogCard key={blog.id} blog={blog} />
-                                    ))}
-                                </div>
-                            </Row>
-                        </section>
-                    )}
-
-                    <div aria-hidden className="h-[60svh]" />
+                    <section id="blog" className="sky-shade mt-[14svh] py-[8svh]">
+                        <BlogFold posts={HOME_POSTS} />
+                        <ViewAllLink href="/portfolio/blog" className="mt-4" />
+                    </section>
                 </main>
 
                 <footer className="sky-footer sky-ink">

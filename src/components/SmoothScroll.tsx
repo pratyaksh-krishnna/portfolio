@@ -15,6 +15,8 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
             smoothWheel: true,
             wheelMultiplier: 1,
             touchMultiplier: 1.5,
+            // Leave sideways swipes to the browser, so horizontal carousels scroll with a trackpad.
+            virtualScroll: ({ deltaX, deltaY }) => Math.abs(deltaX) <= Math.abs(deltaY),
         });
 
         let frame = 0;

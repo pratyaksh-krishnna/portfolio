@@ -1,4 +1,3 @@
-import ThemeProvider from "@/components/ThemeProvider";
 import type { Metadata } from "next";
 import { Geist_Mono, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -102,21 +101,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en">
       <body className={`${geistMono.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} antialiased`}>
-        <script
-          dangerouslySetInnerHTML={{
-            // Applies the saved theme, and hides the swarm intro (SwarmLoader) if it already played this visit, before first paint.
-            __html: `(function(){var d=document.documentElement;try{var t=localStorage.getItem('theme');if(t==='light')d.classList.add('light')}catch(e){}try{if(sessionStorage.getItem('swarm-intro-seen'))d.classList.add('swarm-seen')}catch(e){}})()`,
-          }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <ThemeProvider>
-          {children}
-        </ThemeProvider>
+        {children}
       </body>
     </html>
   );

@@ -1,5 +1,4 @@
 import NavLinks from '@/components/NavLinks';
-import ThemeToggle from '@/components/ThemeToggle';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -21,7 +20,6 @@ export default function FloatingNav() {
                     <Image src="/images/avatar.jpg" alt="" width={32} height={32} className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-sm object-cover cursor-pointer" />
                 </Link>
                 <NavLinks />
-                <ThemeToggle />
             </div>
         </nav>
     );

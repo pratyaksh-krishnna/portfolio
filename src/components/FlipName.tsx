@@ -10,8 +10,8 @@ const CHAR_DELAY_MS = 45;
 const STEP_MS = 50;
 const FLIP_S = 0.28;
 
-const BASE_COLORS = 'bg-neutral-200 text-neutral-800 dark:bg-neutral-900 dark:text-white';
-const FLAP_COLORS = 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-white';
+const BASE_COLORS = 'bg-neutral-900 text-white';
+const FLAP_COLORS = 'bg-neutral-800 text-white';
 const ACCENT_COLORS = [
     'bg-white text-neutral-900',
     'bg-neutral-300 text-neutral-900',
@@ -100,7 +100,7 @@ const Flap = memo(function Flap({ target, delay }: { target: string; delay: numb
                 </motion.span>
             )}
 
-            <span className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-px -translate-y-1/2 bg-neutral-400/60 dark:bg-black/70" />
+            <span className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-px -translate-y-1/2 bg-black/70" />
         </span>
     );
 });

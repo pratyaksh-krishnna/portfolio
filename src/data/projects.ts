@@ -12,6 +12,7 @@ export const projects: Project[] = [
         image: '/images/projects/multi-modal-rag.jpg',
         imageWidth: 1680,
         imageHeight: 1170,
+        imageBackground: '#171717',
     },
     {
         id: 'notebook-llm',

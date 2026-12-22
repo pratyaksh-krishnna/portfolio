@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { preload } from 'react-dom';
 
 // Page backdrop: clouds that pass as you scroll, then open sky, then a rock in still water behind the footer.
 // The clouds and rock are pre-rendered 3D sprites (red = sunlight, green = skylight for the clouds; plain colour
@@ -117,6 +118,7 @@ const LAYERS: Layer[] = [
 ];
 
 const SPRITES: SpriteName[] = ['a', 'b', 'c', 'd', 'rock'];
+const spriteUrl = (name: SpriteName) => `/images/sky/${name}.webp`;
 const STILL = 12; // the water is a frozen moment: it never flows
 const HORIZON = 0.545; // where the horizon rests at the very bottom of the page
 const MAX_DPR = 1.5;
@@ -147,7 +149,7 @@ function createProgram(gl: WebGL2RenderingContext, vert: string, frag: string) {
 }
 
 async function loadSprite(gl: WebGL2RenderingContext, name: SpriteName, signal: AbortSignal) {
-    const res = await fetch(`/images/sky/${name}.webp`, { signal });
+    const res = await fetch(spriteUrl(name), { signal });
     const image = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     if (signal.aborted) return null;
     const texture = gl.createTexture();
@@ -166,6 +168,7 @@ async function loadSprite(gl: WebGL2RenderingContext, name: SpriteName, signal: 
 // so every frame uses the scroll position Lenis has just set.
 export default function SkyScene() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    SPRITES.forEach((name) => preload(spriteUrl(name), { as: 'fetch', crossOrigin: 'anonymous' }));
 
     useEffect(() => {
         const canvas = canvasRef.current;
