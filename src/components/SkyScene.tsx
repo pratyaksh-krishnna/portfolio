@@ -6,6 +6,10 @@ import { preload } from 'react-dom';
 // Page backdrop: clouds that pass as you scroll, then open sky, then a rock in still water behind the footer.
 // The clouds and rock are pre-rendered 3D sprites (red = sunlight, green = skylight for the clouds; plain colour
 // for the rock) that the shaders tint, light and place. Decorative only, so the canvas is hidden from assistive tech.
+//
+// Touch devices scroll the page natively, ahead of any script, on much slower graphics chips. There the sky is drawn
+// small and enlarged, the shore (rock and water) is drawn once onto a canvas that is part of the page, and nothing
+// is redrawn at full rate unless the page is moving.
 
 const NOISE = `float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -74,6 +78,10 @@ void main(){vec4 d=texture(T,v);float x=s.x*asp;float lap=(vn(vec2(x*9.+t*.25,t*
  c=mix(c,vec3(.45,.51,.55),.055);
  o=vec4(c*a,a);}`;
 
+// Enlarges the small sky and adds its film grain at full size.
+const COPY_FRAG = `in vec2 v;out vec4 o;uniform sampler2D T;uniform float q;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+void main(){o=vec4(texture(T,v).rgb+(h(gl_FragCoord.xy)-.5)*mix(.012,.022,q),1);}`;
+
 const CLOUD_VERT = `uniform vec4 r;uniform float flip;out vec2 v;out vec2 s;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);v=vec2(mix(q.x,1.-q.x,flip),q.y);vec2 p=r.xy+(q-.5)*r.zw;s=p;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0,1);}`;
 
 const CLOUD_FRAG = `in vec2 v;in vec2 s;out vec4 o;uniform sampler2D T;uniform float t,seed,lod,haze,op,warm,p,shade,soft,gy;${NOISE}
@@ -122,6 +130,9 @@ const spriteUrl = (name: SpriteName) => `/images/sky/${name}.webp`;
 const STILL = 12; // the water is a frozen moment: it never flows
 const HORIZON = 0.545; // where the horizon rests at the very bottom of the page
 const MAX_DPR = 1.5;
+const TOUCH_QUALITY = [1.25, 1, 0.75]; // canvas pixels per CSS pixel; steps down if scrolling can't keep up
+const TOUCH_SKY = 0.5; // the same for the small sky
+const TOUCH_IDLE_MS = 70; // the clouds only drift slowly, so a still page needs few redraws
 
 const ease = (a: number, b: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -168,21 +179,32 @@ async function loadSprite(gl: WebGL2RenderingContext, name: SpriteName, signal: 
 // so every frame uses the scroll position Lenis has just set.
 export default function SkyScene() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const shoreRef = useRef<HTMLCanvasElement>(null);
     SPRITES.forEach((name) => preload(spriteUrl(name), { as: 'fetch', crossOrigin: 'anonymous' }));
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        const gl = canvas?.getContext('webgl2', { alpha: false, antialias: false });
-        if (!canvas || !gl) return; // the CSS gradient behind the canvas stays as the fallback
+        const shore = shoreRef.current;
+        const touch = window.matchMedia('(pointer: coarse)').matches;
+        const gl = canvas?.getContext('webgl2', { alpha: touch, antialias: false });
+        if (!canvas || !shore || !gl) return; // the CSS gradient behind the canvas stays as the fallback
 
         const abort = new AbortController();
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let frame = 0;
 
+        let quality = 0;
+        let onResize = () => { };
+
+        // Setting a canvas's size clears it, and phones fire `resize` whenever the address bar moves, so skip no-ops.
         const resize = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-            canvas.width = Math.round(canvas.clientWidth * dpr);
-            canvas.height = Math.round(canvas.clientHeight * dpr);
+            const dpr = touch ? TOUCH_QUALITY[quality] : Math.min(window.devicePixelRatio || 1, MAX_DPR);
+            const width = Math.round(canvas.clientWidth * dpr);
+            const height = Math.round(canvas.clientHeight * dpr);
+            if (canvas.width === width && canvas.height === height) return;
+            canvas.width = width;
+            canvas.height = height;
+            onResize();
         };
 
         const start = async () => {
@@ -196,37 +218,28 @@ export default function SkyScene() {
             gl.bindVertexArray(gl.createVertexArray());
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-            const draw = (ms: number) => {
-                const t = reducedMotion ? 0 : ms / 1000;
-                const W = canvas.width;
-                const H = canvas.height;
-                const vh = canvas.clientHeight;
-                const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                const scroll = Math.min(max, Math.max(0, window.scrollY));
-                const aspect = W / H;
-                const scale = Math.max(aspect / 1.78, 0.62);
-                // Cloud timeline: 0 at the top, 1 once they have passed. Capped so long pages don't slow the clouds down.
-                const clouds = scroll / vh / Math.min(3.4, Math.max(1.2, (max / vh) * 0.56));
-                const open = ease(0.54, 1.28, clouds); // cloud light -> open sea sky
-                const glowY = 0.4 + 0.4 * ease(0, 0.45, clouds);
-                // Snapped to whole pixels so the thin far ripples never shimmer while scrolling.
-                const horizon = Math.round((HORIZON + (max - scroll) / vh) * H) / H;
+            const copy = touch ? createProgram(gl, SKY_VERT, COPY_FRAG) : null;
+            const small = { texture: gl.createTexture(), buffer: gl.createFramebuffer(), width: 0, height: 0 };
+            const sizeSmallSky = () => {
+                small.width = Math.round(canvas.clientWidth * TOUCH_SKY);
+                small.height = Math.round(canvas.clientHeight * TOUCH_SKY);
+                gl.bindTexture(gl.TEXTURE_2D, small.texture);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, small.width, small.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.texture, 0);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            };
 
-                gl.viewport(0, 0, W, H);
-                gl.disable(gl.BLEND);
-                gl.useProgram(sky.program);
-                gl.uniform1f(sky.u.asp, aspect);
-                gl.uniform1f(sky.u.t, t);
-                gl.uniform1f(sky.u.p, clouds * 0.56);
-                gl.uniform1f(sky.u.q, open);
-                gl.uniform1f(sky.u.gy, glowY);
-                gl.uniform1f(sky.u.hor, horizon);
-                gl.drawArrays(gl.TRIANGLES, 0, 3);
-
+            // The water, then the rock standing in it. `horizon` is a fraction of the canvas height.
+            const drawShore = (horizon: number, aspect: number, H: number) => {
                 // The rock was rendered with its eye level at 0.586 of its height; that line sits on the horizon.
                 const rockH = 0.6 * Math.min(1, 0.8 + aspect * 0.2);
                 const base = horizon + 0.586 * rockH;
                 const rect = [0.5, horizon + 0.046 * rockH, (rockH * 1.2) / aspect, rockH * 1.32] as const;
+                gl.disable(gl.BLEND);
                 if (horizon < 1) {
                     gl.useProgram(sea.program);
                     gl.uniform1f(sea.u.asp, aspect);
@@ -238,7 +251,6 @@ export default function SkyScene() {
                     gl.bindTexture(gl.TEXTURE_2D, sprites.rock.texture);
                     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
                 }
-
                 gl.enable(gl.BLEND);
                 if (rect[1] - rect[3] / 2 < 1) {
                     gl.useProgram(rock.program);
@@ -248,6 +260,67 @@ export default function SkyScene() {
                     gl.uniform1f(rock.u.asp, aspect);
                     gl.bindTexture(gl.TEXTURE_2D, sprites.rock.texture);
                     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                }
+            };
+
+            // Touch: draw the shore once, on the main canvas, and keep a copy that scrolls with the page.
+            const keepShore = () => {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const width = Math.round(shore.clientWidth * dpr);
+                const height = Math.round(shore.clientHeight * dpr);
+                if (shore.width === width && shore.height === height) return;
+                const before = [canvas.width, canvas.height];
+                canvas.width = shore.width = width;
+                canvas.height = shore.height = height;
+                gl.viewport(0, 0, width, height);
+                gl.clearColor(0, 0, 0, 0);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                drawShore(Math.round(HORIZON * height) / height, width / height, height);
+                shore.getContext('2d')?.drawImage(canvas, 0, 0);
+                [canvas.width, canvas.height] = before;
+            };
+
+            const draw = (ms: number) => {
+                const t = reducedMotion ? 0 : ms / 1000;
+                const W = canvas.width;
+                const H = canvas.height;
+                const vh = canvas.clientHeight;
+                const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                const scroll = Math.min(max, Math.max(0, window.scrollY));
+                const aspect = W / H;
+                const scale = Math.max(aspect / 1.78, 0.62);
+                // Cloud timeline: 0 at the top, 1 once they have passed. Capped so long pages don't slow the clouds down.
+                const clouds = scroll / vh / Math.min(3.4, Math.max(1.2, (max / vh) * 0.56));
+                // Phones have the name higher up, so the opening clouds rise to stay behind it.
+                const lift = canvas.clientWidth < 768 ? 0.11 : 0;
+                const open = ease(0.54, 1.28, clouds); // cloud light -> open sea sky
+                const glowY = 0.4 + 0.4 * ease(0, 0.45, clouds);
+                // Snapped to whole pixels so the thin far ripples never shimmer while scrolling.
+                const toHorizon = touch ? (shore.getBoundingClientRect().top + HORIZON * shore.clientHeight) / vh : HORIZON + (max - scroll) / vh;
+                const horizon = Math.round(toHorizon * H) / H;
+
+                gl.disable(gl.BLEND);
+                if (copy) gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
+                gl.viewport(0, 0, copy ? small.width : W, copy ? small.height : H);
+                gl.useProgram(sky.program);
+                gl.uniform1f(sky.u.asp, aspect);
+                gl.uniform1f(sky.u.t, t);
+                gl.uniform1f(sky.u.p, clouds * 0.56);
+                gl.uniform1f(sky.u.q, open);
+                gl.uniform1f(sky.u.gy, glowY);
+                gl.uniform1f(sky.u.hor, horizon);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+                if (copy) {
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                    gl.viewport(0, 0, W, H);
+                    gl.useProgram(copy.program);
+                    gl.uniform1f(copy.u.q, open);
+                    gl.bindTexture(gl.TEXTURE_2D, small.texture);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
+                    gl.enable(gl.BLEND);
+                } else {
+                    drawShore(horizon, aspect, H);
                 }
 
                 gl.useProgram(cloud.program);
@@ -261,7 +334,7 @@ export default function SkyScene() {
                     const near = l.k / 3;
                     const w = l.w * scale * (1 + Math.max(-1, Math.min(1.5, dp)) * 0.1 * near);
                     const h = w / sprites[l.n].ratio;
-                    const y = l.y - dp * l.k;
+                    const y = l.y - dp * l.k - (l.at === 0 ? lift : 0);
                     if (y + h / 2 < 0 || y - h / 2 > 1) return;
                     const drift = Math.sin(t * 0.035 * (0.6 + near) + i * 1.9) * 0.012 * (0.5 + near);
                     const x = l.x + (l.x - 0.5) * dp * 0.22 * near + drift;
@@ -283,7 +356,46 @@ export default function SkyScene() {
                 draw(ms);
                 frame = requestAnimationFrame(loop);
             };
-            frame = requestAnimationFrame(loop);
+
+            let lastScroll = -1;
+            let lastDraw = 0;
+            let lastFrame = 0;
+            let moving = 0; // consecutive frames of scrolling...
+            let spent = 0; // ...and how long they took
+            const touchLoop = (ms: number) => {
+                frame = requestAnimationFrame(touchLoop);
+                const scroll = window.scrollY;
+                if (scroll !== lastScroll) {
+                    if (moving > 0) spent += ms - lastFrame;
+                    moving++;
+                    if (moving > 20) {
+                        if (spent / (moving - 1) > 21 && quality < TOUCH_QUALITY.length - 1) {
+                            quality++;
+                            resize();
+                        }
+                        moving = spent = 0;
+                    }
+                } else {
+                    moving = spent = 0;
+                }
+                lastFrame = ms;
+                if (scroll === lastScroll && ms - lastDraw < TOUCH_IDLE_MS) return;
+                lastScroll = scroll;
+                lastDraw = ms;
+                draw(ms);
+            };
+
+            if (touch) {
+                onResize = () => {
+                    sizeSmallSky();
+                    keepShore();
+                    lastDraw = 0; // resizing cleared the canvas
+                    lastScroll = -1;
+                };
+                onResize();
+                shore.dataset.ready = 'true';
+            }
+            frame = requestAnimationFrame(touch ? touchLoop : loop);
             canvas.dataset.ready = 'true';
         };
 
@@ -300,5 +412,10 @@ export default function SkyScene() {
         };
     }, []);
 
-    return <canvas ref={canvasRef} aria-hidden className="sky-canvas" />;
+    return (
+        <>
+            <canvas ref={canvasRef} aria-hidden className="sky-canvas" />
+            <canvas ref={shoreRef} aria-hidden className="sky-shore" />
+        </>
+    );
 }

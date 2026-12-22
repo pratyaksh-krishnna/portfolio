@@ -200,7 +200,7 @@ export default function BlogFold({ posts }: { posts: Blog[] }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     // `target` counts on past either end, so the posts loop.
     const motion = useRef({ pos: START, speed: 0, target: START, wake: () => { } });
-    const drag = useRef<{ x: number; from: number; lastX: number; velocity: number; moved: boolean } | null>(null);
+    const drag = useRef<{ x: number; y: number; from: number; lastX: number; velocity: number; moved: boolean } | null>(null);
     const justDragged = useRef(false);
     const [ready, setReady] = useState(false);
 
@@ -322,7 +322,7 @@ export default function BlogFold({ posts }: { posts: Blog[] }) {
     const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
         justDragged.current = false;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        drag.current = { x: e.clientX, from: motion.current.pos, lastX: e.clientX, velocity: 0, moved: false };
+        drag.current = { x: e.clientX, y: e.clientY, from: motion.current.pos, lastX: e.clientX, velocity: 0, moved: false };
     };
 
     const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -330,7 +330,8 @@ export default function BlogFold({ posts }: { posts: Blog[] }) {
         const list = listRef.current;
         if (!d || !list) return;
         if (!d.moved) {
-            if (Math.abs(e.clientX - d.x) < 6) return;
+            // Mostly vertical movement is someone scrolling the page.
+            if (Math.abs(e.clientX - d.x) < 6 || Math.abs(e.clientX - d.x) < Math.abs(e.clientY - d.y)) return;
             d.moved = true;
             e.currentTarget.setPointerCapture(e.pointerId);
         }

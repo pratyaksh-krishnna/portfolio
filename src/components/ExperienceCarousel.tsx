@@ -57,6 +57,8 @@ export default function ExperienceCarousel({ items }: { items: Experience[] }) {
     const trackRef = useRef<HTMLOListElement>(null);
     const drag = useRef<{ x: number; left: number; lastX: number; velocity: number } | null>(null);
     const [active, setActive] = useState(0);
+    // Shared by all roles, so the section keeps one height while moving between them.
+    const [expanded, setExpanded] = useState(false);
 
     useEffect(() => {
         const track = trackRef.current;
@@ -90,6 +92,7 @@ export default function ExperienceCarousel({ items }: { items: Experience[] }) {
     // Mouse only: touch and trackpads already scroll the track natively.
     const onPointerDown = (e: PointerEvent<HTMLOListElement>) => {
         if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        if ((e.target as Element).closest('button')) return; // capturing the pointer would swallow the click
         e.currentTarget.setPointerCapture(e.pointerId);
         e.currentTarget.dataset.dragging = '';
         drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, lastX: e.clientX, velocity: 0 };
@@ -158,13 +161,29 @@ export default function ExperienceCarousel({ items }: { items: Experience[] }) {
                                 {item.company}
                                 <span className="text-theme-secondary">, {item.type.toLowerCase()}, {item.location.toLowerCase()}</span>
                             </p>
-                            {item.highlights.length > 0 && (
-                                <ul className="xp-highlights text-theme-secondary">
-                                    {item.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
-                                </ul>
-                            )}
                             {item.tags.length > 0 && (
-                                <p className="mt-7 text-sm md:text-[15px] leading-6 text-theme-muted">Built with {item.tags.join(', ')}</p>
+                                <p className="mt-5 text-sm md:text-[15px] leading-6 text-theme-muted">Built with {item.tags.join(', ')}</p>
+                            )}
+                            {item.highlights.length > 0 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full border border-theme-divider px-4 py-2 text-sm text-theme-primary transition-colors hover:border-theme-primary hover:bg-theme-card-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-theme-primary"
+                                        aria-expanded={expanded}
+                                        aria-controls={`${item.id}-details`}
+                                        onClick={() => setExpanded(!expanded)}
+                                    >
+                                        {expanded ? 'Show less' : 'Show more'}
+                                        <svg className={`h-4 w-4 transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M6 9l6 6 6-6" />
+                                        </svg>
+                                    </button>
+                                    <div id={`${item.id}-details`} className="xp-details" data-open={expanded || undefined} inert={!expanded}>
+                                        <ul className="xp-highlights text-theme-secondary">
+                                            {item.highlights.map((highlight) => <li key={highlight} className="first:pt-7 md:[&:nth-child(2)]:pt-7">{highlight}</li>)}
+                                        </ul>
+                                    </div>
+                                </>
                             )}
                         </li>
                     );

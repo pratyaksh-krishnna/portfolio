@@ -396,8 +396,29 @@ html.lenis {
   transition: opacity 0.8s ease-out;
 }
 
-.sky-canvas[data-ready] {
+.sky-canvas[data-ready],
+.sky-shore[data-ready] {
   opacity: 1;
+}
+
+/* Touch devices only: the rock and water, part of the page so they scroll exactly with it. */
+.sky-shore {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -9;
+  width: 100%;
+  height: 100svh;
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .sky-shore {
+    display: block;
+  }
 }
 
 /* Tailwind resolves its colour tokens at :root, so re-resolve them here to pick up the overrides below. */
@@ -502,17 +523,36 @@ html.lenis {
   text-shadow: 0 0 1em rgba(14, 48, 66, 0.8), 0 0 0.3em rgba(14, 48, 66, 0.5);
 }
 
+/* Phones: name, line and photo together fill the opening screen. */
 @media (max-width: 767px) {
-  .sky-hero h1 span:first-child {
-    top: 25svh;
+  .sky-hero {
+    height: auto;
+    min-height: 0;
+    padding: calc(3.5rem + 6svh) 24px 0;
+  }
+
+  .sky-hero h1 {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5svh;
+  }
+
+  .sky-hero h1 span,
+  .sky-hero p {
+    position: static;
   }
 
   .sky-hero h1 span:last-child {
-    top: 33svh;
+    align-self: flex-end;
   }
 
   .sky-hero p {
-    top: 43svh;
+    margin-top: 2.5svh;
+  }
+
+  /* As wide as the text, or smaller where a short screen would cut it off. */
+  .about-photo {
+    width: min(100%, max(200px, calc(90svh - 15.5rem)));
   }
 }
 
@@ -529,7 +569,7 @@ html.lenis {
   --xp-slide: min(100cqw - 48px, 50rem);
   container-type: inline-size;
   position: relative;
-  padding-block: 8svh 12svh;
+  padding-block: 6svh;
 }
 
 .xp-head {
@@ -612,10 +652,22 @@ html.lenis {
   text-wrap: balance;
 }
 
+/* Closed to nothing, opens to its natural height. */
+.xp-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.45s ease;
+}
+
+.xp-details[data-open] {
+  grid-template-rows: 1fr;
+}
+
 .xp-highlights {
   display: grid;
   gap: 1.35rem 2.5rem;
-  margin-top: 2rem;
+  min-height: 0;
+  overflow: hidden;
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.65;
@@ -634,7 +686,8 @@ html.lenis {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xp-slide > * {
+  .xp-slide > *,
+  .xp-details {
     transition: none;
   }
 }

@@ -84,7 +84,7 @@ export default function PortfolioPage() {
                         <p>Building AI-native products, from prototype to production.</p>
                     </div>
 
-                    <section id="about" className="sky-shade py-[8svh]">
+                    <section id="about" className="sky-shade pt-7 md:pt-[8svh] pb-[5svh]">
                         <Column>
                             {/* Phones: photo, then text, then resume/socials. Desktop: text on the left, photo and resume/socials stacked on the right. */}
                             <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-4 items-start">
@@ -114,7 +114,7 @@ export default function PortfolioPage() {
                                         </p>
                                     </div>
                                 </div>
-                                <div className="order-first mx-auto w-[85%] sm:w-full lg:order-none lg:col-start-2 lg:row-start-1">
+                                <div className="about-photo order-first mx-auto w-full lg:order-none lg:col-start-2 lg:row-start-1">
                                     <div className="relative aspect-square overflow-hidden rounded-xl">
                                         {/* The original file, not a recompressed copy. At 380px wide this zoom shows it 1:1 on a 2x screen. */}
                                         <Image
@@ -158,11 +158,11 @@ export default function PortfolioPage() {
                         </Column>
                     </section>
 
-                    <section id="experience" className="pt-[14svh]">
+                    <section id="experience">
                         <ExperienceCarousel items={experience} />
                     </section>
 
-                    <section id="projects" className="sky-shade mt-[14svh] py-[8svh]">
+                    <section id="projects" className="sky-shade py-[6svh]">
                         <Column>
                             <SectionHeading>Projects</SectionHeading>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-14">
@@ -176,7 +176,7 @@ export default function PortfolioPage() {
 
                     {/* Tech stack is hidden for now: <SkillBadges /> is still in components. */}
 
-                    <section id="blog" className="sky-shade mt-[14svh] py-[8svh]">
+                    <section id="blog" className="sky-shade pt-[6svh] pb-[8svh]">
                         <BlogFold posts={HOME_POSTS} />
                         <ViewAllLink href="/portfolio/blog" className="mt-4" />
                     </section>
