@@ -2,12 +2,11 @@
 
 import BlogCard from '@/components/BlogCard';
 import ExperienceTimeline from '@/components/ExperienceTimeline';
-import FlipName from '@/components/FlipName';
 import GitHubContributions from '@/components/GitHubContributions';
 import PhotoBooth from '@/components/PhotoBooth';
 import ProjectCard from '@/components/ProjectCard';
 import RotatingTitle from '@/components/RotatingTitle';
-import SkillBadges from '@/components/SkillBadges';
+import SkyScene from '@/components/SkyScene';
 import SmoothScroll from '@/components/SmoothScroll';
 import NavLinks from '@/components/NavLinks';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -27,25 +26,21 @@ const SOCIAL_LINK = 'inline-flex h-9 w-9 items-center justify-center rounded-ful
 function Row({ children, className = '' }: { children: ReactNode; className?: string }) {
     return (
         <div className="border-b border-theme-divider">
-            <div className={`plus-marks max-w-6xl mx-auto border-x border-theme-divider bg-page/80 md:bg-page/95 ${className}`}>{children}</div>
+            <div className={`plus-marks max-w-6xl mx-auto border-x border-theme-divider sky-panel ${className}`}>{children}</div>
         </div>
     );
 }
 
-// A thin divider band: hatching in the side gutters, the content column left plain.
-function HatchBand() {
-    return (
-        <div aria-hidden className="band-hatch border-b border-theme-divider">
-            <div className="plus-marks max-w-6xl mx-auto border-x border-theme-divider bg-page h-9" />
-        </div>
-    );
+// Open sky between sections, so the scene behind the page keeps showing through.
+function SkyGap() {
+    return <div aria-hidden className="sky-gap border-b border-theme-divider" />;
 }
 
-// Opens a section: a plain heading row inside the column, with hatching only in the side gutters.
+// Opens a section: a heading row inside the column.
 function SectionHeader({ title, aside }: { title: string; aside?: ReactNode }) {
     return (
-        <div className="band-hatch border-b border-theme-divider">
-            <div className="plus-marks max-w-6xl mx-auto border-x border-theme-divider bg-page px-6 md:px-16 py-4 md:py-5 flex items-baseline justify-between gap-4">
+        <div className="border-b border-theme-divider">
+            <div className="plus-marks max-w-6xl mx-auto border-x border-theme-divider sky-panel px-6 md:px-16 py-4 md:py-5 flex items-baseline justify-between gap-4">
                 <h2
                     className="section-heading text-theme-primary"
                     style={{ fontFamily: "var(--font-geist-mono), 'Geist Mono', monospace", fontWeight: 600 }}
@@ -81,14 +76,14 @@ export default function PortfolioPage() {
 
     return (
         <SmoothScroll>
-            <div className="min-h-screen text-page-text overflow-x-clip relative z-[2]" style={geistMonoFont}>
-                <div aria-hidden className="fixed inset-0 -z-10 bg-page" />
+            <div className="sky-page min-h-screen overflow-x-clip relative z-[2]" style={geistMonoFont}>
+                <SkyScene />
                 <main className="page-enter relative">
 
-                    <header className="border-b border-theme-divider">
+                    <header className="sky-ink relative z-10 border-b border-theme-divider">
                         <nav
                             aria-label="Main"
-                            className="plus-marks max-w-6xl mx-auto border-x border-theme-divider bg-page h-14 md:h-16 px-6 md:px-16 grid grid-cols-[auto_1fr] md:grid-cols-[1fr_auto_1fr] items-center gap-4"
+                            className="plus-marks max-w-6xl mx-auto border-x border-theme-divider h-14 md:h-16 px-6 md:px-16 grid grid-cols-[auto_1fr] md:grid-cols-[1fr_auto_1fr] items-center gap-4"
                         >
                             {/* Phones: links on the left. Desktop: links in the true centre, the empty first column balancing the controls on the right. */}
                             <span aria-hidden className="hidden md:block" />
@@ -100,20 +95,19 @@ export default function PortfolioPage() {
                         </nav>
                     </header>
 
+                    <div className="sky-hero sky-ink -mt-14 md:-mt-16 border-b border-theme-divider">
+                        <h1 style={headingFont}>
+                            <span>Pratyaksh</span> <span>Krishnna</span>
+                        </h1>
+                        <p>Building AI-native products, from prototype to production.</p>
+                    </div>
+
                     <Row className="px-6 md:px-16 pt-8 md:pt-16 pb-12 md:pb-20">
                         <section id="about">
                             {/* Phones: photo booth, then text, then resume/socials. Desktop: text on the left, booth and resume/socials stacked on the right. */}
                             <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-4 items-start">
                                 <div className="flex flex-col items-start min-w-0 lg:row-span-2">
-                                    <FlipName
-                                        name="Pratyaksh Krishnna"
-                                        className="text-[1.35rem] sm:text-2xl md:text-[2rem] text-theme-primary tracking-wide mb-2"
-                                        style={headingFont}
-                                    />
                                     <RotatingTitle />
-                                    <h2 className="section-heading mt-8 md:mt-10 leading-snug text-theme-primary" style={headingFont}>
-                                        Building AI-native products, from prototype to production.
-                                    </h2>
                                     <div className="mt-4 md:mt-5 text-theme-secondary text-[15px] md:text-lg leading-7 md:leading-[1.8] space-y-4 md:space-y-5">
                                         <p>
                                             I&apos;m Pratyaksh Krishnna, an <span className="text-theme-primary">AI engineer</span> focused on building
@@ -174,6 +168,7 @@ export default function PortfolioPage() {
                         </section>
                     </Row>
 
+                    <SkyGap />
                     <section id="experience">
                         <SectionHeader title="Experience" />
                         <Row className="px-6 md:px-16 py-10 md:py-14">
@@ -181,6 +176,7 @@ export default function PortfolioPage() {
                         </Row>
                     </section>
 
+                    <SkyGap />
                     <section id="projects">
                         <SectionHeader title="Projects" />
                         <Row className="px-6 md:px-16 py-10 md:py-14">
@@ -193,12 +189,7 @@ export default function PortfolioPage() {
                         </Row>
                     </section>
 
-                    <section id="skills">
-                        <SectionHeader title="Tech Stack" aside="( select tab to filter )" />
-                        <Row className="px-6 md:px-16 py-10 md:py-14">
-                            <SkillBadges />
-                        </Row>
-                    </section>
+                    {/* Tech stack is hidden for now: <SkillBadges /> is still in components. */}
 
                     {blogs.length > 0 && (
                         <section id="blog">
@@ -213,27 +204,21 @@ export default function PortfolioPage() {
                         </section>
                     )}
 
-                    <HatchBand />
-                    <Row className="px-6 md:px-16 py-16 md:py-24">
-                        <figure className="text-center" style={quoteFont}>
-                            <span aria-hidden className="block text-4xl md:text-5xl leading-none text-theme-faint">&ldquo;</span>
-                            <blockquote className="mt-1 text-3xl md:text-[2.75rem] leading-tight italic text-theme-muted">
-                                inside, i&apos;m infinite.
-                            </blockquote>
-                        </figure>
-                    </Row>
-                    <HatchBand />
+                    <div aria-hidden className="h-[60svh]" />
                 </main>
 
-                <footer>
-                    <Row className="px-6 md:px-16 py-10 md:py-12 text-center">
-                        <p className="text-sm md:text-base text-theme-secondary">
+                <footer className="sky-footer sky-ink">
+                    <blockquote className="absolute inset-x-6 top-[10svh] text-3xl md:text-[3.25rem] leading-tight italic text-theme-primary" style={quoteFont}>
+                        inside, i&apos;m infinite.
+                    </blockquote>
+                    <div className="absolute inset-x-6 bottom-[2.5svh]">
+                        <p className="text-xs md:text-sm text-theme-secondary">
                             Designed &amp; Developed by <span className="font-semibold text-theme-primary">Pratyaksh Krishnna</span>
                         </p>
-                        <p className="mt-2 text-xs md:text-sm text-theme-faint" suppressHydrationWarning>
+                        <p className="mt-1 text-xs text-theme-muted" suppressHydrationWarning>
                             &copy; {new Date().getFullYear()} All rights reserved.
                         </p>
-                    </Row>
+                    </div>
                 </footer>
             </div>
         </SmoothScroll>

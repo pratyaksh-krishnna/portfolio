@@ -24,11 +24,11 @@ const TILE_GAP = 3;
 // Light colours by default, dark ones via the `dark:` variant (html without .light), so a theme switch
 // is a pure CSS repaint and this grid never re-renders for it. Full class strings so Tailwind finds them.
 const LEVEL_COLORS = [
-    'bg-[#ebedf0] dark:bg-[#1a1a1a]',
-    'bg-[#c0c0c0] dark:bg-[#3d3d3d] dark:shadow-[inset_0_0_4px_rgba(255,255,255,0.05)]',
-    'bg-[#8a8a8a] dark:bg-[#5a5a5a] dark:shadow-[inset_0_0_6px_rgba(255,255,255,0.1)]',
-    'bg-[#505050] dark:bg-[#8a8a8a] dark:shadow-[inset_0_0_8px_rgba(255,255,255,0.15)]',
-    'bg-[#1a1a1a] dark:bg-[#e8e8e8] dark:shadow-[0_0_8px_rgba(255,255,255,0.4),inset_0_0_4px_rgba(255,255,255,0.3)]',
+    'bg-[#10303f]/10 dark:bg-white/[0.07]',
+    'bg-[#c0c0c0] dark:bg-white/[0.22] dark:shadow-[inset_0_0_4px_rgba(255,255,255,0.05)]',
+    'bg-[#8a8a8a] dark:bg-white/[0.40] dark:shadow-[inset_0_0_6px_rgba(255,255,255,0.1)]',
+    'bg-[#505050] dark:bg-white/[0.62] dark:shadow-[inset_0_0_8px_rgba(255,255,255,0.15)]',
+    'bg-[#1a1a1a] dark:bg-[#fdf5e8] dark:shadow-[0_0_8px_rgba(255,255,255,0.4),inset_0_0_4px_rgba(255,255,255,0.3)]',
 ];
 
 function getLevelColor(level: number) {

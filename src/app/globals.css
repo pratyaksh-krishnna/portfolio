@@ -472,3 +472,152 @@ html.theme-reveal *::after {
     display: none;
   }
 }
+
+/* Home page over the sky scene */
+html.lenis {
+  scroll-behavior: auto;
+}
+
+.sky-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+}
+
+.sky-canvas[data-ready] {
+  opacity: 1;
+}
+
+/* Tailwind resolves its colour tokens at :root, so re-resolve them here to pick up the overrides below. */
+.sky-page,
+.sky-page .sky-ink {
+  --color-page: var(--theme-page-bg);
+  --color-page-text: var(--theme-page-text);
+  --color-theme-card: var(--theme-card-bg);
+  --color-theme-card-border: var(--theme-card-border);
+  --color-theme-card-hover: var(--theme-card-hover-bg);
+  --color-theme-card-hover-border: var(--theme-card-hover-border);
+  --color-theme-primary: var(--theme-primary);
+  --color-theme-secondary: var(--theme-secondary);
+  --color-theme-muted: var(--theme-muted);
+  --color-theme-faint: var(--theme-faint);
+  --color-theme-badge-bg: var(--theme-badge-bg);
+  --color-theme-badge-border: var(--theme-badge-border);
+  --color-theme-badge-text: var(--theme-badge-text);
+  --color-theme-divider: var(--theme-divider);
+  --color-theme-underline: var(--theme-underline);
+  --color-theme-icon-hover: var(--theme-icon-hover);
+}
+
+.sky-page {
+  --sky-panel: rgba(9, 29, 40, 0.66);
+  --sky-rule: rgba(226, 238, 240, 0.2);
+  --theme-page-bg: #0c2430;
+  --theme-page-text: #fbf4e6;
+  --theme-primary: rgba(253, 248, 238, 0.96);
+  --theme-secondary: rgba(238, 243, 243, 0.8);
+  --theme-muted: rgba(230, 238, 240, 0.7);
+  --theme-faint: rgba(230, 238, 240, 0.52);
+  --theme-divider: var(--sky-rule);
+  --theme-grid-mark: rgba(240, 246, 246, 0.6);
+  color: var(--theme-page-text);
+}
+
+html.light .sky-page {
+  --sky-panel: rgba(244, 247, 248, 0.84);
+  --sky-rule: rgba(16, 48, 64, 0.2);
+  --theme-page-bg: #f4f7f8;
+  --theme-page-text: #10252f;
+  --theme-primary: rgba(10, 28, 37, 0.95);
+  --theme-secondary: rgba(14, 38, 50, 0.78);
+  --theme-muted: rgba(14, 38, 50, 0.7);
+  --theme-faint: rgba(14, 38, 50, 0.56);
+  --theme-grid-mark: rgba(16, 48, 64, 0.5);
+}
+
+/* Text sitting straight on the sky stays cream in both themes. */
+.sky-page .sky-ink,
+html.light .sky-page .sky-ink {
+  --sky-rule: rgba(236, 243, 243, 0.24);
+  --theme-primary: #fdf5e8;
+  --theme-secondary: rgba(253, 245, 232, 0.86);
+  --theme-muted: rgba(253, 245, 232, 0.82);
+  --theme-divider: var(--sky-rule);
+  --theme-grid-mark: rgba(253, 245, 232, 0.7);
+  --theme-icon-hover: #ffffff;
+  --theme-card-bg: rgba(255, 255, 255, 0.1);
+  color: #fdf5e8;
+}
+
+.sky-panel {
+  background: var(--sky-panel);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+}
+
+.sky-hero {
+  position: relative;
+  height: 76svh;
+  min-height: 520px;
+}
+
+.sky-hero h1,
+.sky-hero p {
+  color: var(--theme-primary);
+}
+
+.sky-hero h1 span {
+  position: absolute;
+  font: inherit;
+  font-size: clamp(2.7rem, 7.4vw, 7.6rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-shadow: 0 0 0.7em rgba(14, 48, 66, 0.55), 0 0 0.16em rgba(14, 48, 66, 0.28);
+}
+
+.sky-hero h1 span:first-child {
+  left: max(6vw, 24px);
+  top: 27svh;
+}
+
+.sky-hero h1 span:last-child {
+  right: max(6vw, 24px);
+  top: 40svh;
+}
+
+.sky-hero p {
+  position: absolute;
+  left: max(6vw, 24px);
+  right: 24px;
+  top: 51svh;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  text-shadow: 0 0 1em rgba(14, 48, 66, 0.8), 0 0 0.3em rgba(14, 48, 66, 0.5);
+}
+
+@media (max-width: 767px) {
+  .sky-hero h1 span:first-child {
+    top: 25svh;
+  }
+
+  .sky-hero h1 span:last-child {
+    top: 33svh;
+  }
+
+  .sky-hero p {
+    top: 43svh;
+  }
+}
+
+.sky-gap {
+  height: 26svh;
+}
+
+.sky-footer {
+  position: relative;
+  height: 100svh;
+  text-align: center;
+}
