@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['http://localhost:3000'],
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Project screenshots uploaded to GitHub. Served through our own domain so the hover effect may read them.
-    remotePatterns: [new URL('https://github.com/user-attachments/assets/**')],
+    // Reclaim's screenshot, served through our own domain so the hover effect may read it. Listed exactly:
+    // a wildcard would let anyone run their own GitHub uploads through this site's image optimizer.
+    remotePatterns: [new URL('https://github.com/user-attachments/assets/16a4b926-55ce-41ed-9eb0-d608b18ae4e4')],
     // Adds a 384w step so the ~380px photo booth doesn't fall through to 640w.
     deviceSizes: [384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
   },
