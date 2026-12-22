@@ -3,7 +3,6 @@
 import BlogFold from '@/components/BlogFold';
 import ExperienceCarousel from '@/components/ExperienceCarousel';
 import ProjectCard from '@/components/ProjectCard';
-import RotatingTitle from '@/components/RotatingTitle';
 import SkyScene from '@/components/SkyScene';
 import SmoothScroll from '@/components/SmoothScroll';
 import NavLinks from '@/components/NavLinks';
@@ -90,8 +89,7 @@ export default function PortfolioPage() {
                             {/* Phones: photo, then text, then resume/socials. Desktop: text on the left, photo and resume/socials stacked on the right. */}
                             <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-4 items-start">
                                 <div className="flex flex-col items-start min-w-0 lg:row-span-2">
-                                    <RotatingTitle />
-                                    <div className="mt-4 md:mt-5 text-theme-secondary text-[15px] md:text-lg leading-7 md:leading-[1.8] space-y-4 md:space-y-5">
+                                    <div className="text-theme-secondary text-[15px] md:text-lg leading-7 md:leading-[1.8] space-y-4 md:space-y-5">
                                         <p>
                                             I&apos;m Pratyaksh Krishnna, an <span className="text-theme-primary">AI engineer</span> focused on building
                                             intelligent systems that are{' '}
