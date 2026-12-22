@@ -7,9 +7,9 @@ import { preload } from 'react-dom';
 // The clouds and rock are pre-rendered 3D sprites (red = sunlight, green = skylight for the clouds; plain colour
 // for the rock) that the shaders tint, light and place. Decorative only, so the canvas is hidden from assistive tech.
 //
-// Touch devices scroll the page natively, ahead of any script, on much slower graphics chips. There the sky is drawn
-// small and enlarged, the shore (rock and water) is drawn once onto a canvas that is part of the page, and nothing
-// is redrawn at full rate unless the page is moving.
+// Touch devices scroll the page natively, ahead of any script and often at twice the frame rate, so anything a script
+// moves with the page visibly slips against it. There the whole scene is painted once, onto canvases that are part of
+// the page, and nothing runs while scrolling.
 
 const NOISE = `float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -78,13 +78,20 @@ void main(){vec4 d=texture(T,v);float x=s.x*asp;float lap=(vn(vec2(x*9.+t*.25,t*
  c=mix(c,vec3(.45,.51,.55),.055);
  o=vec4(c*a,a);}`;
 
-// Enlarges the small sky and adds its film grain at full size.
-const COPY_FRAG = `in vec2 v;out vec4 o;uniform sampler2D T;uniform float q;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-void main(){o=vec4(texture(T,v).rgb+(h(gl_FragCoord.xy)-.5)*mix(.012,.022,q),1);}`;
+// Touch: the sky for the whole page at once. Heights are in screens: n is the page's, y is measured from its top.
+const PAGE_SKY_FRAG = `in vec2 v;out vec4 o;uniform float asp,n,hor;uniform vec2 turn;${NOISE}${SKY}
+void main(){float y=(1.-v.y)*n,e=max(hor-y,0.),q=smoothstep(turn.x,turn.y,y);vec2 z=vec2(v.x*asp,-y);
+ vec3 c=skyc(v.x,mix(min(.85*abs(1.-y),.75),min(e,.75),q),q);
+ float gx=pow((v.x-.58)/.30,2.);float g=exp(-gx-pow((y-.4)/.27,2.))+.7*exp(-gx-pow((y-1.9)/.45,2.));c=mix(c,vec3(.47,.585,.615),g*.95*(1.-q));
+ vec2 w=z*vec2(1.1,1.7);float f=fb(w+fb(w*1.4+4.)*.9);
+ c=mix(c,vec3(.40,.50,.545),smoothstep(.42,.80,f)*.42*(1.-q));c=mix(c,vec3(.10,.26,.35),smoothstep(.52,.25,f)*.35*(1.-q));
+ vec2 k=vec2(z.x*.55,e*2.5);k.y+=z.x*.16;float m=fb(k+vec2(fb(k*1.3+2.),fb(k*1.7+8.))*vec2(1.1,.7));float up=smoothstep(.03,.22,e);
+ c=mix(c,c*.84,smoothstep(.50,.26,m)*up*q*.9);c=mix(c,mix(vec3(.50,.565,.605),vec3(.72,.70,.68),smoothstep(.2,.9,v.x)*smoothstep(1.1,.1,e)),smoothstep(.44,.76,m)*up*q*.62);
+ o=vec4(c+(h(gl_FragCoord.xy)-.5)*.012,1);}`;
 
 const CLOUD_VERT = `uniform vec4 r;uniform float flip;out vec2 v;out vec2 s;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);v=vec2(mix(q.x,1.-q.x,flip),q.y);vec2 p=r.xy+(q-.5)*r.zw;s=p;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0,1);}`;
 
-const CLOUD_FRAG = `in vec2 v;in vec2 s;out vec4 o;uniform sampler2D T;uniform float t,seed,lod,haze,op,warm,p,shade,soft,gy;${NOISE}
+const CLOUD_FRAG = `in vec2 v;in vec2 s;out vec4 o;uniform sampler2D T;uniform float t,seed,lod,haze,op,warm,p,shade,soft,gy,n;${NOISE}
 void main(){vec2 u=v;float n1=vn(v*vec2(7.,5.)+vec2(seed,t*.05)),n2=vn(v*vec2(7.,5.)+vec2(t*.045,seed+9.));u+=(vec2(n1,n2)-.5)*.014;
  vec4 d=texture(T,u,lod);float a=d.a*smoothstep(0.,soft,v.x+(n1-.5)*soft*1.3)*smoothstep(0.,soft,1.-v.x+(n2-.5)*soft*1.3);if(a<.003)discard;
  float L=d.r*d.r,A=d.g;
@@ -94,7 +101,7 @@ void main(){vec2 u=v;float n1=vn(v*vec2(7.,5.)+vec2(seed,t*.05)),n2=vn(v*vec2(7.
  float lit=smoothstep(.06,.98,L)*mix(.30,1.,smoothstep(.38,.86,hgt+(n1-.5)*.22));
  c+=(sun-c*.62)*lit*warm;c=mix(c,vec3(.93,.745,.68),smoothstep(.55,1.,L)*smoothstep(.55,.9,hgt)*warm*.34);
  c*=shade;
- vec3 hz=mix(vec3(.215,.405,.485),vec3(.42,.50,.545),p);float g=exp(-pow((s.x-.57)/.24,2.)-pow((s.y-gy)/.25,2.));hz=mix(hz,vec3(.60,.665,.67),g*.95);c=mix(c,hz,clamp(haze+g*haze*.75,0.,.93));
+ vec3 hz=mix(vec3(.215,.405,.485),vec3(.42,.50,.545),p);float g=exp(-pow((s.x-.57)/.24,2.)-pow((s.y-gy)*n/.25,2.));hz=mix(hz,vec3(.60,.665,.67),g*.95);c=mix(c,hz,clamp(haze+g*haze*.75,0.,.93));
  a*=op;o=vec4(c*a+(h(gl_FragCoord.xy)-.5)*.010*a,a);}`;
 
 type SpriteName = 'a' | 'b' | 'c' | 'd' | 'rock';
@@ -130,9 +137,8 @@ const spriteUrl = (name: SpriteName) => `/images/sky/${name}.webp`;
 const STILL = 12; // the water is a frozen moment: it never flows
 const HORIZON = 0.545; // where the horizon rests at the very bottom of the page
 const MAX_DPR = 1.5;
-const TOUCH_QUALITY = [1.25, 1, 0.75]; // canvas pixels per CSS pixel; steps down if scrolling can't keep up
-const TOUCH_SKY = 0.5; // the same for the small sky
-const TOUCH_IDLE_MS = 70; // the clouds only drift slowly, so a still page needs few redraws
+const STILL_DPR = { sky: 1, clouds: 1.5, shore: 2 };
+const STILL_MAX = 4096; // the tallest canvas every phone can draw
 
 const ease = (a: number, b: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -179,32 +185,24 @@ async function loadSprite(gl: WebGL2RenderingContext, name: SpriteName, signal: 
 // so every frame uses the scroll position Lenis has just set.
 export default function SkyScene() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const shoreRef = useRef<HTMLCanvasElement>(null);
+    const stillRef = useRef<HTMLDivElement>(null);
     SPRITES.forEach((name) => preload(spriteUrl(name), { as: 'fetch', crossOrigin: 'anonymous' }));
 
     useEffect(() => {
-        const canvas = canvasRef.current;
-        const shore = shoreRef.current;
         const touch = window.matchMedia('(pointer: coarse)').matches;
+        const still = stillRef.current;
+        const canvas = touch ? document.createElement('canvas') : canvasRef.current;
         const gl = canvas?.getContext('webgl2', { alpha: touch, antialias: false });
-        if (!canvas || !shore || !gl) return; // the CSS gradient behind the canvas stays as the fallback
+        if (!canvas || !still || !gl) return; // the CSS gradient behind the canvas stays as the fallback
 
         const abort = new AbortController();
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let frame = 0;
 
-        let quality = 0;
-        let onResize = () => { };
-
-        // Setting a canvas's size clears it, and phones fire `resize` whenever the address bar moves, so skip no-ops.
         const resize = () => {
-            const dpr = touch ? TOUCH_QUALITY[quality] : Math.min(window.devicePixelRatio || 1, MAX_DPR);
-            const width = Math.round(canvas.clientWidth * dpr);
-            const height = Math.round(canvas.clientHeight * dpr);
-            if (canvas.width === width && canvas.height === height) return;
-            canvas.width = width;
-            canvas.height = height;
-            onResize();
+            const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+            canvas.width = Math.round(canvas.clientWidth * dpr);
+            canvas.height = Math.round(canvas.clientHeight * dpr);
         };
 
         const start = async () => {
@@ -217,21 +215,6 @@ export default function SkyScene() {
             const sprites = Object.fromEntries(SPRITES.map((name, i) => [name, loaded[i]!])) as Record<SpriteName, { texture: WebGLTexture; ratio: number }>;
             gl.bindVertexArray(gl.createVertexArray());
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-            const copy = touch ? createProgram(gl, SKY_VERT, COPY_FRAG) : null;
-            const small = { texture: gl.createTexture(), buffer: gl.createFramebuffer(), width: 0, height: 0 };
-            const sizeSmallSky = () => {
-                small.width = Math.round(canvas.clientWidth * TOUCH_SKY);
-                small.height = Math.round(canvas.clientHeight * TOUCH_SKY);
-                gl.bindTexture(gl.TEXTURE_2D, small.texture);
-                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, small.width, small.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-                gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
-                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.texture, 0);
-                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            };
 
             // The water, then the rock standing in it. `horizon` is a fraction of the canvas height.
             const drawShore = (horizon: number, aspect: number, H: number) => {
@@ -263,22 +246,109 @@ export default function SkyScene() {
                 }
             };
 
-            // Touch: draw the shore once, on the main canvas, and keep a copy that scrolls with the page.
-            const keepShore = () => {
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                const width = Math.round(shore.clientWidth * dpr);
-                const height = Math.round(shore.clientHeight * dpr);
-                if (shore.width === width && shore.height === height) return;
-                const before = [canvas.width, canvas.height];
-                canvas.width = shore.width = width;
-                canvas.height = shore.height = height;
-                gl.viewport(0, 0, width, height);
-                gl.clearColor(0, 0, 0, 0);
-                gl.clear(gl.COLOR_BUFFER_BIT);
-                drawShore(Math.round(HORIZON * height) / height, width / height, height);
-                shore.getContext('2d')?.drawImage(canvas, 0, 0);
-                [canvas.width, canvas.height] = before;
+            const drawCloud = (l: Layer, i: number, x: number, y: number, w: number, h: number, opacity: number) => {
+                gl.bindTexture(gl.TEXTURE_2D, sprites[l.n].texture);
+                gl.uniform4f(cloud.u.r, x, y, w, h);
+                gl.uniform1f(cloud.u.flip, l.flip ?? 0);
+                gl.uniform1f(cloud.u.seed, i * 13.7);
+                gl.uniform1f(cloud.u.lod, l.lod);
+                gl.uniform1f(cloud.u.haze, l.haze);
+                gl.uniform1f(cloud.u.op, opacity);
+                gl.uniform1f(cloud.u.soft, l.lod > 0.3 ? 0.22 : 0.06);
+                gl.uniform1f(cloud.u.warm, l.warm);
+                gl.uniform1f(cloud.u.shade, l.shade ?? 1);
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             };
+
+            if (touch) {
+                const [skyLayer, cloudLayer, shoreLayer] = Array.from(still.querySelectorAll('canvas'));
+                const pageSky = createProgram(gl, SKY_VERT, PAGE_SKY_FRAG);
+
+                // Draws off-screen, then copies the result into the page.
+                const paint = (layer: HTMLCanvasElement, height: number, maxDpr: number, render: () => void) => {
+                    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr, STILL_MAX / height);
+                    canvas.width = Math.round(still.clientWidth * dpr);
+                    canvas.height = Math.round(height * dpr);
+                    gl.viewport(0, 0, canvas.width, canvas.height);
+                    gl.clearColor(0, 0, 0, 0);
+                    gl.clear(gl.COLOR_BUFFER_BIT);
+                    render();
+                    layer.width = canvas.width;
+                    layer.height = canvas.height;
+                    layer.getContext('2d')?.drawImage(canvas, 0, 0);
+                };
+
+                let width = 0;
+                let height = 0;
+                let pace = 0; // screens scrolled while the clouds pass
+                const paintAll = () => {
+                    if (gl.isContextLost()) return; // what is already painted stays
+                    const screen = shoreLayer.clientHeight;
+                    const aspect = still.clientWidth / screen;
+                    const pages = still.clientHeight / screen;
+                    const resized = still.clientWidth !== width;
+                    if (resized) pace = Math.min(3.4, Math.max(1.2, (pages - 1) * 0.56));
+                    width = still.clientWidth;
+                    height = still.clientHeight;
+
+                    paint(skyLayer, height, STILL_DPR.sky, () => {
+                        gl.disable(gl.BLEND);
+                        gl.useProgram(pageSky.program);
+                        gl.uniform1f(pageSky.u.asp, aspect);
+                        gl.uniform1f(pageSky.u.n, pages);
+                        gl.uniform1f(pageSky.u.hor, pages - 1 + HORIZON);
+                        gl.uniform2f(pageSky.u.turn, 0.5 + 0.54 * pace, 0.5 + 1.28 * pace);
+                        gl.drawArrays(gl.TRIANGLES, 0, 3);
+                    });
+
+                    // The rest only depends on the screen, not on how long the page is.
+                    if (resized) {
+                        const scale = Math.max(aspect / 1.78, 0.62);
+                        const lift = width < 768 ? 0.11 : 0;
+                        // Each cloud goes where it would be seen mid-screen; the opening ones where the page opens on them.
+                        const placed = LAYERS.map((l) => {
+                            const w = l.w * scale;
+                            const y = l.at === 0 ? l.y - lift : 0.5 + (l.at + (l.y - 0.5) / l.k) * pace;
+                            return { w, h: w / sprites[l.n].ratio, y };
+                        });
+                        const screens = Math.min(pages, Math.max(...placed.map(({ y, h }) => y + h / 2)));
+                        cloudLayer.style.height = `${screens * screen}px`;
+                        paint(cloudLayer, screens * screen, STILL_DPR.clouds, () => {
+                            gl.enable(gl.BLEND);
+                            gl.useProgram(cloud.program);
+                            gl.uniform1f(cloud.u.t, STILL);
+                            gl.uniform1f(cloud.u.n, screens);
+                            LAYERS.forEach((l, i) => {
+                                const { w, h, y } = placed[i];
+                                gl.uniform1f(cloud.u.p, ease(0.5 + 0.54 * pace, 0.5 + 1.28 * pace, y));
+                                gl.uniform1f(cloud.u.gy, (l.at === 0 ? 0.4 : 1.9) / screens);
+                                drawCloud(l, i, l.x, y / screens, w / aspect, h / screens, 1);
+                            });
+                        });
+                        paint(shoreLayer, screen, STILL_DPR.shore, () => {
+                            drawShore(Math.round(HORIZON * canvas.height) / canvas.height, aspect, canvas.height);
+                        });
+                    }
+                    canvas.width = canvas.height = 1; // frees the drawing buffer
+                };
+
+                paintAll();
+                still.dataset.ready = 'true';
+
+                // Turning the phone, or opening the work details, changes the size of the page.
+                let settle = 0;
+                const watch = new ResizeObserver(() => {
+                    window.clearTimeout(settle);
+                    if (still.clientWidth === width && still.clientHeight === height) return;
+                    settle = window.setTimeout(paintAll, still.clientWidth === width ? 250 : 0);
+                });
+                watch.observe(still);
+                abort.signal.addEventListener('abort', () => {
+                    window.clearTimeout(settle);
+                    watch.disconnect();
+                });
+                return;
+            }
 
             const draw = (ms: number) => {
                 const t = reducedMotion ? 0 : ms / 1000;
@@ -296,12 +366,10 @@ export default function SkyScene() {
                 const open = ease(0.54, 1.28, clouds); // cloud light -> open sea sky
                 const glowY = 0.4 + 0.4 * ease(0, 0.45, clouds);
                 // Snapped to whole pixels so the thin far ripples never shimmer while scrolling.
-                const toHorizon = touch ? (shore.getBoundingClientRect().top + HORIZON * shore.clientHeight) / vh : HORIZON + (max - scroll) / vh;
-                const horizon = Math.round(toHorizon * H) / H;
+                const horizon = Math.round((HORIZON + (max - scroll) / vh) * H) / H;
 
                 gl.disable(gl.BLEND);
-                if (copy) gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
-                gl.viewport(0, 0, copy ? small.width : W, copy ? small.height : H);
+                gl.viewport(0, 0, W, H);
                 gl.useProgram(sky.program);
                 gl.uniform1f(sky.u.asp, aspect);
                 gl.uniform1f(sky.u.t, t);
@@ -311,20 +379,11 @@ export default function SkyScene() {
                 gl.uniform1f(sky.u.hor, horizon);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-                if (copy) {
-                    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-                    gl.viewport(0, 0, W, H);
-                    gl.useProgram(copy.program);
-                    gl.uniform1f(copy.u.q, open);
-                    gl.bindTexture(gl.TEXTURE_2D, small.texture);
-                    gl.drawArrays(gl.TRIANGLES, 0, 3);
-                    gl.enable(gl.BLEND);
-                } else {
-                    drawShore(horizon, aspect, H);
-                }
+                drawShore(horizon, aspect, H);
 
                 gl.useProgram(cloud.program);
                 gl.uniform1f(cloud.u.t, t);
+                gl.uniform1f(cloud.u.n, 1);
                 gl.uniform1f(cloud.u.p, open);
                 gl.uniform1f(cloud.u.gy, glowY);
                 LAYERS.forEach((l, i) => {
@@ -338,17 +397,7 @@ export default function SkyScene() {
                     if (y + h / 2 < 0 || y - h / 2 > 1) return;
                     const drift = Math.sin(t * 0.035 * (0.6 + near) + i * 1.9) * 0.012 * (0.5 + near);
                     const x = l.x + (l.x - 0.5) * dp * 0.22 * near + drift;
-                    gl.bindTexture(gl.TEXTURE_2D, sprites[l.n].texture);
-                    gl.uniform4f(cloud.u.r, x, y, w / aspect, h);
-                    gl.uniform1f(cloud.u.flip, l.flip ?? 0);
-                    gl.uniform1f(cloud.u.seed, i * 13.7);
-                    gl.uniform1f(cloud.u.lod, l.lod);
-                    gl.uniform1f(cloud.u.haze, l.haze);
-                    gl.uniform1f(cloud.u.op, opacity);
-                    gl.uniform1f(cloud.u.soft, l.lod > 0.3 ? 0.22 : 0.06);
-                    gl.uniform1f(cloud.u.warm, l.warm);
-                    gl.uniform1f(cloud.u.shade, l.shade ?? 1);
-                    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                    drawCloud(l, i, x, y, w / aspect, h, opacity);
                 });
             };
 
@@ -357,50 +406,14 @@ export default function SkyScene() {
                 frame = requestAnimationFrame(loop);
             };
 
-            let lastScroll = -1;
-            let lastDraw = 0;
-            let lastFrame = 0;
-            let moving = 0; // consecutive frames of scrolling...
-            let spent = 0; // ...and how long they took
-            const touchLoop = (ms: number) => {
-                frame = requestAnimationFrame(touchLoop);
-                const scroll = window.scrollY;
-                if (scroll !== lastScroll) {
-                    if (moving > 0) spent += ms - lastFrame;
-                    moving++;
-                    if (moving > 20) {
-                        if (spent / (moving - 1) > 21 && quality < TOUCH_QUALITY.length - 1) {
-                            quality++;
-                            resize();
-                        }
-                        moving = spent = 0;
-                    }
-                } else {
-                    moving = spent = 0;
-                }
-                lastFrame = ms;
-                if (scroll === lastScroll && ms - lastDraw < TOUCH_IDLE_MS) return;
-                lastScroll = scroll;
-                lastDraw = ms;
-                draw(ms);
-            };
-
-            if (touch) {
-                onResize = () => {
-                    sizeSmallSky();
-                    keepShore();
-                    lastDraw = 0; // resizing cleared the canvas
-                    lastScroll = -1;
-                };
-                onResize();
-                shore.dataset.ready = 'true';
-            }
-            frame = requestAnimationFrame(touch ? touchLoop : loop);
+            frame = requestAnimationFrame(loop);
             canvas.dataset.ready = 'true';
         };
 
-        resize();
-        window.addEventListener('resize', resize);
+        if (!touch) {
+            resize();
+            window.addEventListener('resize', resize);
+        }
         start().catch((error) => {
             if (!abort.signal.aborted) console.error('Sky scene failed to start:', error);
         });
@@ -415,7 +428,11 @@ export default function SkyScene() {
     return (
         <>
             <canvas ref={canvasRef} aria-hidden className="sky-canvas" />
-            <canvas ref={shoreRef} aria-hidden className="sky-shore" />
+            <div ref={stillRef} aria-hidden className="sky-still">
+                <canvas className="h-full" />
+                <canvas />
+                <canvas className="bottom-0 h-svh" />
+            </div>
         </>
     );
 }

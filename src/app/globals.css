@@ -397,26 +397,34 @@ html.lenis {
 }
 
 .sky-canvas[data-ready],
-.sky-shore[data-ready] {
+.sky-still[data-ready] {
   opacity: 1;
 }
 
-/* Touch devices only: the rock and water, part of the page so they scroll exactly with it. */
-.sky-shore {
+/* Touch devices only: sky, clouds and shore painted once, as part of the page (see SkyScene.tsx). */
+.sky-still {
   display: none;
   position: absolute;
-  bottom: 0;
-  left: 0;
-  z-index: -9;
-  width: 100%;
-  height: 100svh;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
   opacity: 0;
   transition: opacity 0.8s ease-out;
   pointer-events: none;
 }
 
+.sky-still canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
 @media (pointer: coarse) {
-  .sky-shore {
+  .sky-canvas {
+    display: none;
+  }
+
+  .sky-still {
     display: block;
   }
 }
