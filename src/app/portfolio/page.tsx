@@ -91,7 +91,8 @@ export default function PortfolioPage() {
                                 <div className="flex flex-col items-start min-w-0 lg:row-span-2">
                                     <div className="text-theme-secondary text-[15px] md:text-lg leading-7 md:leading-[1.8] space-y-4 md:space-y-5">
                                         <p>
-                                            I&apos;m Pratyaksh Krishnna, an <span className="text-theme-primary">AI engineer</span> focused on building
+                                            <span className="text-theme-primary">AI engineer</span> and{' '}
+                                            <span className="text-theme-primary">full-stack engineer</span> focused on building
                                             intelligent systems that are{' '}
                                             <span className="text-theme-primary">useful beyond the demo stage</span>.
                                         </p>
